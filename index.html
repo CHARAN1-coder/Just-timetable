@@ -1,0 +1,80 @@
+<!-- Save as index.html -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Just Timetable</title>
+<style>
+ body{margin:0;font-family:Inter;background:#07101a;color:#e6eef6;display:flex;justify-content:center;padding:20px}
+ .card{width:100%;max-width:980px;background:#0c1722;padding:16px;border-radius:12px}
+ .grid{display:grid;grid-template-columns:120px repeat(5,1fr);gap:6px}
+ .cell{padding:8px;background:#071827;border-radius:8px;min-height:60px}
+ input,select{padding:6px;border-radius:6px;border:none;background:#081828;color:#e6eef6}
+ button{background:#06b6d4;padding:8px;border-radius:6px;border:none;color:#012;cursor:pointer}
+ ul{list-style:none;padding:0;margin:0}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Just Timetable</h1>
+  <div style="display:flex;gap:8px;margin-bottom:10px">
+    <input id="subject" placeholder="Subject">
+    <select id="day">
+      <option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option>
+    </select>
+    <input id="time" placeholder="09:00 - 10:00">
+    <button id="add">Add</button>
+  </div>
+  <div class="grid" id="grid">
+    <div class="cell"><strong>Time / Day</strong></div>
+    <div class="cell"><strong>Mon</strong></div><div class="cell"><strong>Tue</strong></div><div class="cell"><strong>Wed</strong></div><div class="cell"><strong>Thu</strong></div><div class="cell"><strong>Fri</strong></div>
+    <!-- times -->
+  </div>
+</div>
+
+<script>
+const times = ['8:00-9:00','9:00-10:00','10:00-11:00','11:00-12:00','12:00-1:00','1:00-2:00','2:00-3:00','3:00-4:00'];
+const grid=document.getElementById('grid'), addBtn=document.getElementById('add');
+let entries = JSON.parse(localStorage.getItem('jt_entries')) || [];
+
+function build(){
+  // clear grid except header row
+  grid.innerHTML = '';
+  const header = ['Time/Day','Monday','Tuesday','Wednesday','Thursday','Friday'];
+  header.forEach(h=>{ const d=document.createElement('div'); d.className='cell'; d.innerHTML=`<strong>${h}</strong>`; grid.appendChild(d); });
+  times.forEach(t=>{
+    const timeCell=document.createElement('div'); timeCell.className='cell'; timeCell.textContent=t; grid.appendChild(timeCell);
+    for(let i=0;i<5;i++){
+      const c=document.createElement('div'); c.className='cell'; c.dataset.slot=`${t}-${i}`; grid.appendChild(c);
+    }
+  });
+  renderEntries();
+}
+
+function renderEntries(){
+  document.querySelectorAll('.cell[data-slot]').forEach(c=>c.innerHTML='');
+  entries.forEach(en=>{
+    const idx = ['Monday','Tuesday','Wednesday','Thursday','Friday'].indexOf(en.day);
+    if(idx<0) return;
+    // find slot of matching time
+    const slot = `${en.time}-${idx}`;
+    const el = document.querySelector(`[data-slot="${slot}"]`);
+    if(el) el.innerHTML = `<div><strong>${en.subject}</strong><div style="font-size:12px">${en.time}</div><button data-id="${en.id}" style="margin-top:6px">Delete</button></div>`;
+  });
+  document.querySelectorAll('[data-id]').forEach(b=> b.addEventListener('click', (e)=>{ entries = entries.filter(x=>x.id!=e.target.dataset.id); save(); }));
+}
+
+function save(){ localStorage.setItem('jt_entries', JSON.stringify(entries)); build(); }
+
+addBtn.onclick=()=>{
+  const sub=document.getElementById('subject').value.trim();
+  const day=document.getElementById('day').value;
+  const time=document.getElementById('time').value.trim();
+  if(!sub||!time) return alert('fill subject/time');
+  entries.push({id:Date.now(),subject:sub,day,time});
+  document.getElementById('subject').value=''; document.getElementById('time').value='';
+  save();
+};
+
+build();
+</script>
+</body>
+</html>
